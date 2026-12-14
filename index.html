@@ -1499,8 +1499,10 @@ function getLibraryData() {
         document.getElementById('dataSourceText').textContent = `متصل بـ Google Sheets (${books.length} كتاباً)`;
         renderSelectControls();
         renderResults();
+        return true;
       } catch (err) {
         document.getElementById('dataSourceText').textContent = 'بيانات نموذجية (تأكد من مشاركة الجدول للعرض العام)';
+        return false;
       }
     }
 
@@ -1552,8 +1554,32 @@ function getLibraryData() {
           })
           .getLibraryData();
       } else {
+        const loadBooksViaAppsScript = async () => {
+          if (!LIBRARY_CONFIG.APPS_SCRIPT_API_URL) return false;
+          try {
+            const sep = LIBRARY_CONFIG.APPS_SCRIPT_API_URL.includes('?') ? '&' : '?';
+            document.getElementById('dataSourceText').textContent = 'جارٍ جلب الفهرس عبر Apps Script...';
+            const res = await fetch(`${LIBRARY_CONFIG.APPS_SCRIPT_API_URL}${sep}format=json`);
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const data = await res.json();
+            if (!data || !Array.isArray(data.books)) throw new Error('Invalid format');
+            if (Array.isArray(data.headers) && data.headers.length > 0) state.allHeaders = data.headers;
+            state.books = data.books.filter(b => String(b['عنوان الكتاب'] || '').trim() !== '');
+            state.currentPage = 1;
+            document.getElementById('dataSourceText').textContent = `متصل بـ Google Sheets (${state.books.length} كتاباً)`;
+            renderSelectControls();
+            renderResults();
+            return true;
+          } catch (e) {
+            return false;
+          }
+        };
+
         if (LIBRARY_CONFIG.USE_DIRECT_SHEET && LIBRARY_CONFIG.GOOGLE_SHEET_ID) {
-          loadFromGoogleSheetDirect(LIBRARY_CONFIG.GOOGLE_SHEET_ID, LIBRARY_CONFIG.GOOGLE_SHEET_NAME);
+          loadFromGoogleSheetDirect(LIBRARY_CONFIG.GOOGLE_SHEET_ID, LIBRARY_CONFIG.GOOGLE_SHEET_NAME)
+            .then(ok => { if (!ok) loadBooksViaAppsScript(); });
+        } else {
+          loadBooksViaAppsScript();
         }
         if (LIBRARY_CONFIG.APPS_SCRIPT_API_URL) {
           const sep = LIBRARY_CONFIG.APPS_SCRIPT_API_URL.includes('?') ? '&' : '?';
