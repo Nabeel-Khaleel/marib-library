@@ -765,54 +765,6 @@ function getLibraryData() {
         gold: '#c9932a',
         bg: '#f8f3e8',
         head: '#2f2319'
-      },
-      september_26: {
-        id: 'september_26',
-        name: 'ثيم ثورة 26 سبتمبر المجيدة',
-        description: 'ألوان العلم الوطني اليمني مع الذهبي',
-        occasionBadge: 'ذكرى ثورة 26 سبتمبر المجيدة',
-        friezeText: 'تحية إجلال لثورة 26 سبتمبر — نور العلم والحرية في اليمن',
-        startDate: '09-25',
-        endDate: '09-28',
-        primary: '#b91c1c',
-        gold: '#d4af37',
-        bg: '#faf7f7',
-        head: '#171717'
-      },
-      world_book_day: {
-        id: 'world_book_day',
-        name: 'ثيم اليوم العالمي للكتاب',
-        description: 'الأخضر المكتبي الكلاسيكي مع الورق العتيق',
-        occasionBadge: 'اليوم العالمي للكتاب',
-        friezeText: 'القراءة حياة — احتفاءً باليوم العالمي للكتاب',
-        startDate: '04-22',
-        endDate: '04-24',
-        primary: '#14532d',
-        gold: '#c9932a',
-        bg: '#f2f7f4',
-        head: '#0f3822'
-      },
-      teachers_day: {
-        id: 'teachers_day',
-        name: 'ثيم يوم المعلم',
-        description: 'أزرق أكاديمي رصين مع الفيروزي والذهبي',
-        occasionBadge: 'يوم المعلم — بناة الأجيال',
-        friezeText: 'قف للمعلم وفّه التبجيلا — شكراً لكل معلم ومربٍّ',
-        primary: '#1e3a8a',
-        gold: '#0d9488',
-        bg: '#f2f6fb',
-        head: '#172554'
-      },
-      ramadan_eid: {
-        id: 'ramadan_eid',
-        name: 'ثيم رمضان والأعياد المباركة',
-        description: 'أزرق ليلي ملكي مع إضاءات ذهبية روحانية',
-        occasionBadge: 'شهر الخير والبركة',
-        friezeText: 'اقرأ باسم ربك الذي خلق — نفحات العلم والإيمان',
-        primary: '#4338ca',
-        gold: '#d97706',
-        bg: '#f5f4fa',
-        head: '#1e1b4b'
       }
     };
 
@@ -1428,13 +1380,14 @@ function getLibraryData() {
         }
       }
 
-      if (Array.isArray(cfg.themes)) {
+    if (Array.isArray(cfg.themes) && cfg.themes.length > 0) {
         cfg.themes.forEach((t, idx) => {
-          const id = 'sheet_theme_' + idx;
+          const existing = Object.values(THEMES).find(ex => ex.name === t.name);
+          const id = existing ? existing.id : ('sheet_theme_' + idx);
           THEMES[id] = {
             id: id,
             name: t.name,
-            occasionBadge: t.name,
+            occasionBadge: existing ? existing.occasionBadge : t.name,
             friezeText: s.friezeText || `${t.name} — مكتبة مأرب الخيرية العامة`,
             startDate: t.startDate,
             endDate: t.endDate,
