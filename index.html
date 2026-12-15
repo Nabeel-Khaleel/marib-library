@@ -181,7 +181,7 @@
             <div id="logo1Wrapper" class="shrink-0 bg-white p-1.5 rounded-xl border theme-border shadow-sm">
               <img
                 id="logo1Img"
-                src="" data-logo="logo1.jpg"
+                data-logo="logo1"
                 alt="شعار الهيئة العامة للكتاب"
                 class="h-14 sm:h-20 w-auto object-contain rounded-lg"
                 onerror="this.style.display='none'; document.getElementById('logo1Fallback').classList.remove('hidden');"
@@ -215,7 +215,7 @@
           <!-- LOGO2 (Visible cleanly on mobile top-left, or desktop left) -->
           <div id="logo2Wrapper" class="shrink-0 bg-white p-1.5 rounded-xl border theme-border shadow-sm lg:hidden">
             <img
-              src="" data-logo="logo2.jpg"
+              data-logo="logo2"
               alt="الشعار المرافق"
               class="h-14 w-auto object-contain rounded-lg"
               onerror="document.getElementById('logo2Wrapper').style.display='none';"
@@ -250,7 +250,7 @@
           <!-- LOGO2 Desktop -->
           <div id="logo2WrapperDesktop" class="hidden lg:block shrink-0 bg-white p-1.5 rounded-xl border theme-border shadow-sm">
             <img
-              src="" data-logo="logo2"
+              data-logo="logo2"
               alt="الشعار المرافق"
               class="h-20 w-auto object-contain rounded-lg"
               onerror="document.getElementById('logo2WrapperDesktop').style.display='none';"
@@ -686,9 +686,29 @@ function getSystemConfig() {
         });
       });
     }
+    // R2:T جدول التحكم بالأعمدة (اسم العمود | في الجدول والبحث | في بطاقة الكتاب)
+    var tableColumns = [];
+    var cardColumns = [];
+    if (sysSheet.getLastColumn() &gt;= 20) {
+      const colRows = sysSheet.getRange(2, 18, lastRow - 1, 3).getDisplayValues();
+      colRows.forEach(r =&gt; {
+        const colName = String(r[0] || '').trim();
+        if (!colName || colName === 'اسم العمود') return;
+        const inTable = String(r[1] || '').trim();
+        const inCard = String(r[2] || '').trim();
+        if (inTable === 'ظاهر') tableColumns.push(colName);
+        if (inCard === 'ظاهر') cardColumns.push(colName);
+      });
+    }
   }
 
-  return { settings: settings, themes: themes, ads: ads };
+  return {
+    settings: settings,
+    themes: themes,
+    ads: ads,
+    tableColumns: typeof tableColumns !== 'undefined' ? tableColumns : [],
+    cardColumns: typeof cardColumns !== 'undefined' ? cardColumns : []
+  };
 }
 
 function getLibraryData() {
@@ -765,6 +785,54 @@ function getLibraryData() {
         gold: '#c9932a',
         bg: '#f8f3e8',
         head: '#2f2319'
+      },
+      september_26: {
+        id: 'september_26',
+        name: 'ثيم ثورة 26 سبتمبر المجيدة',
+        description: 'ألوان العلم الوطني اليمني مع الذهبي',
+        occasionBadge: 'ذكرى ثورة 26 سبتمبر المجيدة',
+        friezeText: 'تحية إجلال لثورة 26 سبتمبر — نور العلم والحرية في اليمن',
+        startDate: '09-25',
+        endDate: '09-28',
+        primary: '#b91c1c',
+        gold: '#d4af37',
+        bg: '#faf7f7',
+        head: '#171717'
+      },
+      world_book_day: {
+        id: 'world_book_day',
+        name: 'ثيم اليوم العالمي للكتاب',
+        description: 'الأخضر المكتبي الكلاسيكي مع الورق العتيق',
+        occasionBadge: 'اليوم العالمي للكتاب',
+        friezeText: 'القراءة حياة — احتفاءً باليوم العالمي للكتاب',
+        startDate: '04-22',
+        endDate: '04-24',
+        primary: '#14532d',
+        gold: '#c9932a',
+        bg: '#f2f7f4',
+        head: '#0f3822'
+      },
+      teachers_day: {
+        id: 'teachers_day',
+        name: 'ثيم يوم المعلم',
+        description: 'أزرق أكاديمي رصين مع الفيروزي والذهبي',
+        occasionBadge: 'يوم المعلم — بناة الأجيال',
+        friezeText: 'قف للمعلم وفّه التبجيلا — شكراً لكل معلم ومربٍّ',
+        primary: '#1e3a8a',
+        gold: '#0d9488',
+        bg: '#f2f6fb',
+        head: '#172554'
+      },
+      ramadan_eid: {
+        id: 'ramadan_eid',
+        name: 'ثيم رمضان والأعياد المباركة',
+        description: 'أزرق ليلي ملكي مع إضاءات ذهبية روحانية',
+        occasionBadge: 'شهر الخير والبركة',
+        friezeText: 'اقرأ باسم ربك الذي خلق — نفحات العلم والإيمان',
+        primary: '#4338ca',
+        gold: '#d97706',
+        bg: '#f5f4fa',
+        head: '#1e1b4b'
       }
     };
 
@@ -805,6 +873,7 @@ function getLibraryData() {
     const state = {
       allHeaders: [...ALL_SHEET_HEADERS],
       activeColumns: [...DEFAULT_COLUMNS],
+      cardColumns: [...ALL_SHEET_HEADERS],
       books: [...SAMPLE_BOOKS],
       ads: [],
       searchQuery: '',
@@ -1137,7 +1206,7 @@ function getLibraryData() {
       const searchSel = document.getElementById('searchColumnSelect');
       const prevSearch = state.searchColumn;
       searchSel.innerHTML = '<option value="__ALL__">جميع الأعمدة المفعّلة</option>';
-      state.activeColumns.forEach(col => {
+      (state.cardColumns && state.cardColumns.length ? state.cardColumns : state.activeColumns).forEach(col => {
         const opt = document.createElement('option');
         opt.value = col;
         opt.textContent = col;
@@ -1380,7 +1449,16 @@ function getLibraryData() {
         }
       }
 
-    if (Array.isArray(cfg.themes) && cfg.themes.length > 0) {
+      if (Array.isArray(cfg.tableColumns) && cfg.tableColumns.length > 0) {
+        state.activeColumns = cfg.tableColumns;
+        renderSelectControls();
+        renderResults();
+      }
+      if (Array.isArray(cfg.cardColumns) && cfg.cardColumns.length > 0) {
+        state.cardColumns = cfg.cardColumns;
+      }
+
+      if (Array.isArray(cfg.themes) && cfg.themes.length > 0) {
         cfg.themes.forEach((t, idx) => {
           const existing = Object.values(THEMES).find(ex => ex.name === t.name);
           const id = existing ? existing.id : ('sheet_theme_' + idx);
@@ -1478,8 +1556,14 @@ function getLibraryData() {
     // 8. Initialization & Event Listeners
     // =========================================================================
     document.addEventListener('DOMContentLoaded', () => {
-      document.querySelectorAll('img[data-logo="logo1"]').forEach(img => { img.src = LIBRARY_CONFIG.LOGO1_SRC; });
-      document.querySelectorAll('img[data-logo="logo2"]').forEach(img => { img.src = LIBRARY_CONFIG.LOGO2_SRC; });
+      document.querySelectorAll('img[data-logo="logo1"]').forEach(img => {
+        img.onload = () => { img.style.display = 'block'; const fb = document.getElementById('logo1Fallback'); if (fb) fb.classList.add('hidden'); };
+        img.src = LIBRARY_CONFIG.LOGO1_SRC;
+      });
+      document.querySelectorAll('img[data-logo="logo2"]').forEach(img => {
+        img.onload = () => { img.style.display = 'block'; };
+        img.src = LIBRARY_CONFIG.LOGO2_SRC;
+      });
       const initialTheme = pickActiveTheme(LIBRARY_CONFIG.DEFAULT_THEME_ID);
       state.activeThemeId = initialTheme.id;
       applyTheme(initialTheme);
